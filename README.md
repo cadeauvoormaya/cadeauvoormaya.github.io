@@ -1,7 +1,12 @@
 # Verjaardagsescape 🎂🔐
 
 Een kleine online escape room, klaar voor GitHub Pages.
-Kamer 1 is een nonogram: wie het oplost, ziet een QR-code verschijnen die naar kamer 2 leidt.
+
+**Het parcours:**
+1. **De kaart** (fysiek): het nonogram op de verjaardagskaart wordt een QR-code die naar de startpagina van de site leidt.
+2. **Kamer 1 · Het schaakbord**: wit zet mat in 3 (tik of sleep, werkt op gsm/tablet). Opgelost → knop naar kamer 2.
+3. **Kamer 2 · Het cijferslot**: voorlopig een cijferslot; de code komt uit een fysieke puzzel (nog te bedenken).
+4. **Kamer 3 · De bakkerij**: koekjes bakken. De kluis heeft 7 sloten, er kan maar één slot per dag open. Na 7 speeldagen verschijnt het cadeau.
 
 ## Wat zit erin
 
@@ -9,10 +14,21 @@ Kamer 1 is een nonogram: wie het oplost, ziet een QR-code verschijnen die naar k
 |---|---|
 | `index.html` | Startpagina met de deuren (kamers ontgrendelen zodra ze bereikt zijn) |
 | `assets/config.js` | **Hier pas je de naam van je zus en jouw naam aan** |
-| `kamer-1/` | Het nonogram (`puzzel.js` bevat enkel de getallen, geen adres) |
-| `kamer-2-vuurvlieg/` | Plek voor de volgende puzzel (nu een tijdelijke pagina) |
-| `gereedschap/puzzelmaker.html` | Maakt een nieuw `puzzel.js` voor een ander adres |
-| `assets/` | Opmaak, nonogram-logica, QR-bibliotheek (qrcode-generator, MIT) |
+| `kamer-1/` | De schaakpuzzel (`assets/schaak.js` is de kleine schaakmotor die zwart laat verdedigen) |
+| `kamer-2-vuurvlieg/` | Cijferslot. **Pas `CODE` aan** bovenaan het script in `index.html` |
+| `kamer-3-kaneelster/` | De bakkerij. **Zet de cadeaubon erin als `cadeau.jpg`** |
+| `gereedschap/puzzelmaker.html` | Maakt een QR-nonogram voor een adres (voor de kaart) |
+| `gereedschap/nonogram/` | Speelbare testversie van het nonogram (telt niet mee als kamer) |
+| `assets/` | Opmaak, schaakmotor, nonogram-logica, QR-bibliotheek (qrcode-generator, MIT) |
+
+## De bakkerij (kamer 3)
+
+- Elke dag moet ze ongeveer 70 à 80 keer tikken om het slot van die dag te openen. Daarna koelt de oven af tot middernacht.
+- Elke dag komt er één raadseltje bij. Wie het oplost, krijgt nieuw gerei: twee keer zoveel koekjes per tik. Zo blijft het aantal tikken per dag ongeveer gelijk, ook al stijgt het doel.
+- Na 3 foute pogingen verschijnt **Toon antwoord**, zodat ze nooit vastloopt.
+- Raadsels, doelen en de tekst bij het cadeau staan bovenaan het script in `kamer-3-kaneelster/index.html`.
+- **Testen:** open `kamer-3-kaneelster/?test`. Daar kun je een dag vooruitspoelen, de balk vullen en alles wissen.
+  Wis daarna je test-voortgang, of test in een privévenster.
 
 ## Online zetten met GitHub Pages
 
@@ -23,17 +39,17 @@ Kamer 1 is een nonogram: wie het oplost, ziet een QR-code verschijnen die naar k
 
 ## De QR-code naar het juiste adres laten wijzen (belangrijk!)
 
-Het meegeleverde `kamer-1/puzzel.js` wijst naar een voorbeeldadres. Zo maak je de echte:
+Gebruik de puzzelmaker om het nonogram voor de kaart te maken. Laat het naar de **startpagina** van de site wijzen:
 
 1. Open `https://GEBRUIKERSNAAM.github.io/feest/gereedschap/puzzelmaker.html` (of open het bestand gewoon lokaal in je browser).
-2. Vul het adres van kamer 2 in, bv. `https://GEBRUIKERSNAAM.github.io/feest/kamer-2-vuurvlieg/`
-3. Klik **Maak puzzel**, scan de test-QR met je gsm om te controleren, en klik **Download puzzel.js**.
-4. Upload dat bestand in de map `kamer-1/` op GitHub (het vervangt het oude).
+2. Vul het adres van de startpagina in, bv. `https://GEBRUIKERSNAAM.github.io/feest/`
+3. Klik **Maak puzzel** en scan de test-QR met je gsm om te controleren.
+4. Wil je het online testen? Vervang `gereedschap/nonogram/puzzel.js` door het gedownloade bestand.
 
 Tips:
 - **Korter adres = kleiner raster.** Een korte repo-naam en mapnaam (bv. `/feest/k2/`) geeft een 25×25-puzzel in plaats van 29×29 of 33×33.
 - Het vinkje *hoekvierkanten cadeau* maakt de puzzel makkelijker (en verraadt dat het een QR-code is).
-- Wil je de map van kamer 2 een andere naam geven? Hernoem de map en maak daarna een nieuw `puzzel.js`.
+- Wil je een kamermap hernoemen? Pas dan ook de link in de vorige kamer aan (kamer 1 → kamer 2 → kamer 3).
 - De QR mag ook naar iets anders wijzen: een video, een foto, een cadeaubon…
 
 ## Goed om te weten
@@ -42,3 +58,5 @@ Tips:
 - Voortgang wordt bewaard in de browser van het toestel waarop je zus speelt.
 - Op een laptop speelt het het fijnst; op een gsm kan ze in- en uitzoomen met − / +.
 - Een publieke repository kan iedereen bekijken. Je zus zou dus in theorie op GitHub kunnen spieken. Geef de link naar de site, niet naar de repository.
+- Ook `cadeau.jpg` staat publiek in de repository. Wie het exacte adres kent, kan de bon zien. Upload hem dus pas kort voor dag 7 als je zeker wilt zijn.
+- De voortgang van de bakkerij staat in de browser. Laat haar dus elke dag **hetzelfde toestel en dezelfde browser** gebruiken (geen privévenster).

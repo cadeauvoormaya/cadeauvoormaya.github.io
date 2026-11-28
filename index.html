@@ -39,7 +39,7 @@
       if (open) el.href = i === 1 ? 'kamer-1/' : k.url;
       var lock = k && k.opgelost ? '✓' : (open ? '◌' : '🔒');
       el.innerHTML = '<span class="num">KAMER ' + i + '</span><span class="lock">' + lock + '</span>' +
-        '<span>' + (open ? (k && k.titel ? k.titel : (i === 1 ? 'Het raster' : '')) : '???') + '</span>';
+        '<span>' + (open ? (k && k.titel ? k.titel : (i === 1 ? 'Het schaakbord' : '')) : '???') + '</span>';
       box.appendChild(el);
     }
   </script>

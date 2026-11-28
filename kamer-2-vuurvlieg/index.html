@@ -6,6 +6,18 @@
   <title>Kamer 2</title>
   <link rel="stylesheet" href="../assets/style.css">
   <script src="../assets/config.js"></script>
+  <script src="../assets/confetti.js"></script>
+  <style>
+    .slot { display: grid; gap: 14px; justify-items: center; text-align: center; }
+    .slot input {
+      width: min(100%, 320px); padding: 14px 16px; border-radius: 12px; border: 1px solid var(--brass-dim);
+      background: var(--ink); color: var(--text); font: 600 26px var(--mono); letter-spacing: .3em; text-align: center;
+    }
+    .slot input:focus { outline: none; border-color: var(--brass); }
+    .slot .btn { min-height: 48px; }
+    .schud { animation: schud .4s; }
+    @keyframes schud { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+  </style>
 </head>
 <body>
   <main class="wrap">
@@ -15,13 +27,38 @@
     </div>
 
     <h1>Je bent binnen.</h1>
-    <p class="lead">De QR-code heeft je hierheen gebracht. Kamer 1 ligt achter je.</p>
+    <p class="lead">Het schaakbord ligt achter je. Voor je staat een zware deur met een cijferslot.
+      De code ligt niet op dit scherm, maar ergens in de echte wereld…</p>
 
-    <div class="card">
-      <!-- Hier komt de volgende puzzel. -->
-      <p class="muted">De volgende puzzel wordt nog gebouwd…</p>
+    <div class="card slot">
+      <!-- TODO: hier komt de opdracht / aanwijzing voor de fysieke puzzel. -->
+      <p class="muted">Vul de code in:</p>
+      <input id="code" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" placeholder="••••">
+      <button class="btn primary" id="open">Open de deur</button>
+      <p class="muted" id="msg"></p>
     </div>
   </main>
-  <script>ESCAPE.bereikt(2, 'Kamer 2');</script>
+  <script>
+    // ==== Pas hier de code aan (hoofdletters/spaties maken niet uit) ====
+    var CODE = '1234';
+    var VOLGENDE = '../kamer-3-kaneelster/';
+    // ====================================================================
+    ESCAPE.bereikt(2, 'Het cijferslot');
+    var $ = function (id) { return document.getElementById(id); };
+    function norm(s) { return String(s).toLowerCase().replace(/\s+/g, ''); }
+    function probeer() {
+      if (norm($('code').value) === norm(CODE)) {
+        ESCAPE.opgelost(2);
+        $('msg').textContent = 'Klik. De deur zwaait open…';
+        confetti(2000);
+        setTimeout(function () { location.href = VOLGENDE; }, 1400);
+      } else {
+        $('msg').textContent = 'Het slot geeft niet mee.';
+        var i = $('code'); i.classList.remove('schud'); void i.offsetWidth; i.classList.add('schud');
+      }
+    }
+    $('open').onclick = probeer;
+    $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') probeer(); });
+  </script>
 </body>
 </html>

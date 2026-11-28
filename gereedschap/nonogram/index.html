@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kamer 1 · Het raster</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="../../assets/config.js"></script>
+  <script src="../../assets/nonogram-core.js"></script>
+  <script src="../../assets/nonogram-ui.js"></script>
+  <script src="../../assets/confetti.js"></script>
+  <script src="puzzel.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topbar">
+      <a href="../../">← Alle kamers</a>
+      <span class="kicker">Kamer 1</span>
+    </div>
+
+    <h1>Het raster</h1>
+    <p class="lead">De deur heeft geen sleutelgat, alleen een vergeeld vel ruitjespapier vol getallen.
+      Kleur de juiste vakjes in, en het papier vertelt je waar je heen moet.</p>
+
+    <details class="uitleg">
+      <summary>Hoe werkt dit? (een nonogram)</summary>
+      <ul>
+        <li>De getallen naast elke <b>rij</b> en boven elke <b>kolom</b> zeggen hoe lange blokken ingekleurde vakjes
+          er in die lijn staan, in die volgorde. <b>3 1</b> betekent: eerst een blok van 3, later een blok van 1.</li>
+        <li>Tussen twee blokken zit altijd minstens één leeg vakje.</li>
+        <li>Je kunt alles oplossen met logica, zonder te gokken. Begin bij de grote getallen.</li>
+        <li><b>Klik</b> of <b>tik</b> om in te kleuren. Gebruik <b>✕ Kruisje</b> (of rechtsklik) om een vakje als zeker leeg te markeren.
+          Sleep om meerdere vakjes tegelijk te doen.</li>
+        <li>Vakjes met een gouden stip kreeg je cadeau. Een getal wordt lichter zodra die lijn klopt.</li>
+        <li>Je voortgang wordt bewaard op dit toestel. Speel je liever op een groot scherm? Dat gaat het makkelijkst.</li>
+      </ul>
+    </details>
+
+    <div class="toolbar">
+      <button class="btn small" id="b-vullen">■ Inkleuren</button>
+      <button class="btn small" id="b-kruis">✕ Kruisje</button>
+      <span class="sep"></span>
+      <button class="btn small" id="b-terug">↶ Ongedaan</button>
+      <button class="btn small" id="b-controleer">Controleer</button>
+      <button class="btn small" id="b-hint">💡 Hint</button>
+      <button class="btn small" id="b-opnieuw">Opnieuw</button>
+      <span class="zoom"><button class="btn small" id="b-min" aria-label="Kleiner">−</button><button class="btn small" id="b-plus" aria-label="Groter">+</button></span>
+      <span class="status" id="status"></span>
+    </div>
+
+    <div class="paper" id="papier">
+      <div class="board" id="bord"></div>
+    </div>
+
+    <section class="solved" id="opgelost">
+      <div class="kicker">De deur kraakt open</div>
+      <h2>Goed gedaan!</h2>
+      <p class="muted">Het raster was een QR-code. Scan hem met de camera van je gsm.</p>
+      <div class="qrframe"><canvas id="qr"></canvas></div>
+      <p class="muted" style="max-width:46ch;margin:0 auto">Speel je op je gsm? Neem een screenshot:
+        je foto-app herkent de code (lang drukken of via Google Lens).</p>
+      <p class="muted" id="hintstat"></p>
+    </section>
+  </main>
+
+  <script>
+    // testversie: telt niet mee als kamer
+    var $ = function (id) { return document.getElementById(id); };
+    var eersteKeer = true;
+    NonogramSpel({
+      puzzel: window.PUZZEL,
+      kamer: 0,
+      bord: $('bord'),
+      papier: $('papier'),
+      status: $('status'),
+      knoppen: {
+        vullen: $('b-vullen'), kruis: $('b-kruis'), terug: $('b-terug'), controleer: $('b-controleer'),
+        hint: $('b-hint'), opnieuw: $('b-opnieuw'), plus: $('b-plus'), min: $('b-min')
+      },
+      opgelost: function (oplossing, hints) {
+        var alOpgelost = (ESCAPE.opslag.get('kamers') || {})[1];
+        alOpgelost = alOpgelost && alOpgelost.opgelost;
+        
+        tekenQR($('qr'), oplossing);
+        $('hintstat').textContent = hints ? ('Opgelost met ' + hints + ' hint' + (hints > 1 ? 's' : '') + '.') : 'Zonder één hint opgelost. Indrukwekkend.';
+        $('opgelost').classList.add('show');
+        $('status').textContent = 'Opgelost!';
+        if (!alOpgelost) {
+          confetti(3500);
+          setTimeout(function () { $('opgelost').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 600);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

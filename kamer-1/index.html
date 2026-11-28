@@ -3,13 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kamer 1 · Het raster</title>
+  <title>Kamer 1 · Het schaakbord</title>
   <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&text=%E2%99%94%E2%99%95%E2%99%96%E2%99%97%E2%99%98%E2%99%99%E2%99%9A%E2%99%9B%E2%99%9C%E2%99%9D%E2%99%9E%E2%99%9F%EF%B8%8E&display=block">
   <script src="../assets/config.js"></script>
-  <script src="../assets/nonogram-core.js"></script>
-  <script src="../assets/nonogram-ui.js"></script>
+  <script src="../assets/schaak.js"></script>
   <script src="../assets/confetti.js"></script>
-  <script src="puzzel.js"></script>
+  <style>
+    .schaak-wrap { display: grid; gap: 14px; justify-items: center; margin-top: 10px; }
+    .bord {
+      --sq: min(11.2vw, 62px);
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(8, var(--sq));
+      grid-template-rows: repeat(8, var(--sq));
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 0 0 6px #3a2f22, 0 0 0 7px var(--brass-dim), 0 30px 70px -25px rgba(0,0,0,.8);
+      touch-action: none; user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .vak { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .vak.l { background: #efe2c2; }
+    .vak.d { background: #b98d5b; }
+    .vak.laatst.l { background: #e6d38c; }
+    .vak.laatst.d { background: #c5a458; }
+    .vak.sel { box-shadow: inset 0 0 0 4px var(--brass); }
+    .vak.hint { animation: pols 1.2s ease-in-out infinite; }
+    @keyframes pols { 50% { box-shadow: inset 0 0 0 5px #5fa0d8; } }
+    .vak.kan::after {
+      content: ''; width: 28%; height: 28%; border-radius: 50%; background: rgba(40,30,15,.28);
+    }
+    .vak.kan.slaan::after {
+      width: 86%; height: 86%; background: transparent; box-shadow: inset 0 0 0 calc(var(--sq) * .07) rgba(40,30,15,.3);
+      position: absolute;
+    }
+    .vak.mat { background: radial-gradient(circle, #e05a4a 0%, #b5473b 60%, transparent 100%) !important; }
+    .coord { position: absolute; font: 600 calc(var(--sq) * .19)/1 var(--sans); pointer-events: none; }
+    .coord.rij { left: 3px; top: 3px; }
+    .coord.lijn { right: 3px; bottom: 2px; }
+    .vak.l .coord { color: #a7804f; }
+    .vak.d .coord { color: #f2e6c8; }
+
+    .stuk {
+      position: relative; width: 100%; height: 100%;
+      font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', sans-serif;
+      font-size: calc(var(--sq) * .82); line-height: 1;
+      pointer-events: none;
+    }
+    .stuk span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 4%; }
+    .stuk.w .vul { color: #fffdf6; }
+    .stuk.w .lijn { color: #1d1a14; }
+    .stuk.b .vul { color: #1d1a14; }
+    .stuk.b .lijn { color: #1d1a14; }
+    .stuk.sleep { position: fixed; z-index: 30; width: calc(var(--sq) * 1.25); height: calc(var(--sq) * 1.25);
+      font-size: calc(var(--sq) * 1.02); transform: translate(-50%, -62%); filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+    .vak.weg .stuk { opacity: .3; }
+
+    .paneel { width: min(100%, 520px); display: grid; gap: 10px; }
+    .melding {
+      min-height: 3.2em; padding: 12px 16px; border-radius: 12px; background: var(--ink-2);
+      border: 1px solid var(--ink-3); font-size: 16px;
+    }
+    .melding.fout { border-color: var(--red); }
+    .melding.goed { border-color: var(--green); }
+    .zetten { font-family: var(--mono); font-size: 15px; color: var(--muted); min-height: 1.4em; text-align: center; }
+    .knoppen { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .knoppen .btn { min-height: 44px; }
+    .sterren { letter-spacing: .15em; }
+    .deur-link { margin-top: 10px; }
+  </style>
 </head>
 <body>
   <main class="wrap">
@@ -18,79 +80,259 @@
       <span class="kicker">Kamer 1</span>
     </div>
 
-    <h1>Het raster</h1>
-    <p class="lead">De deur heeft geen sleutelgat, alleen een vergeeld vel ruitjespapier vol getallen.
-      Kleur de juiste vakjes in, en het papier vertelt je waar je heen moet.</p>
+    <h1>Het schaakbord</h1>
+    <p class="lead">Midden in de kamer staat een tafel met een half uitgespeelde partij. In het hout is gekerfd:
+      <em>„Wit speelt en zet mat in drie. Pas dan gaat de deur open.”</em></p>
 
     <details class="uitleg">
-      <summary>Hoe werkt dit? (een nonogram)</summary>
+      <summary>Hoe werkt dit?</summary>
       <ul>
-        <li>De getallen naast elke <b>rij</b> en boven elke <b>kolom</b> zeggen hoe lange blokken ingekleurde vakjes
-          er in die lijn staan, in die volgorde. <b>3 1</b> betekent: eerst een blok van 3, later een blok van 1.</li>
-        <li>Tussen twee blokken zit altijd minstens één leeg vakje.</li>
-        <li>Je kunt alles oplossen met logica, zonder te gokken. Begin bij de grote getallen.</li>
-        <li><b>Klik</b> of <b>tik</b> om in te kleuren. Gebruik <b>✕ Kruisje</b> (of rechtsklik) om een vakje als zeker leeg te markeren.
-          Sleep om meerdere vakjes tegelijk te doen.</li>
-        <li>Vakjes met een gouden stip kreeg je cadeau. Een getal wordt lichter zodra die lijn klopt.</li>
-        <li>Je voortgang wordt bewaard op dit toestel. Speel je liever op een groot scherm? Dat gaat het makkelijkst.</li>
+        <li>Jij speelt met <b>wit</b>, het bord speelt zwart. Zwart verdedigt zich zo goed als het kan.</li>
+        <li><b>Tik</b> op een stuk en daarna op het veld waar het heen moet, of <b>sleep</b> het stuk. De stipjes tonen waar het mag.</li>
+        <li>Je moet zwart binnen <b>drie witte zetten</b> mat zetten, wat zwart ook doet.</li>
+        <li>Fout? Geen probleem: tik op <b>Opnieuw</b> en probeer een andere aanpak. Vastgelopen? Er zijn hints.</li>
       </ul>
     </details>
 
-    <div class="toolbar">
-      <button class="btn small" id="b-vullen">■ Inkleuren</button>
-      <button class="btn small" id="b-kruis">✕ Kruisje</button>
-      <span class="sep"></span>
-      <button class="btn small" id="b-terug">↶ Ongedaan</button>
-      <button class="btn small" id="b-controleer">Controleer</button>
-      <button class="btn small" id="b-hint">💡 Hint</button>
-      <button class="btn small" id="b-opnieuw">Opnieuw</button>
-      <span class="zoom"><button class="btn small" id="b-min" aria-label="Kleiner">−</button><button class="btn small" id="b-plus" aria-label="Groter">+</button></span>
-      <span class="status" id="status"></span>
-    </div>
-
-    <div class="paper" id="papier">
-      <div class="board" id="bord"></div>
+    <div class="schaak-wrap">
+      <div class="bord" id="bord" aria-label="Schaakbord"></div>
+      <div class="paneel">
+        <div class="zetten" id="zetten"></div>
+        <div class="melding" id="melding"></div>
+        <div class="knoppen">
+          <button class="btn small" id="b-opnieuw">↺ Opnieuw</button>
+          <button class="btn small" id="b-hint">💡 Hint</button>
+        </div>
+      </div>
     </div>
 
     <section class="solved" id="opgelost">
       <div class="kicker">De deur kraakt open</div>
-      <h2>Goed gedaan!</h2>
-      <p class="muted">Het raster was een QR-code. Scan hem met de camera van je gsm.</p>
-      <div class="qrframe"><canvas id="qr"></canvas></div>
-      <p class="muted" style="max-width:46ch;margin:0 auto">Speel je op je gsm? Neem een screenshot:
-        je foto-app herkent de code (lang drukken of via Google Lens).</p>
-      <p class="muted" id="hintstat"></p>
+      <h2>Schaakmat!</h2>
+      <p class="muted" style="max-width:48ch;margin:0 auto">Een <b>stikmat</b>: de zwarte koning zit ingesloten door zijn eigen stukken.
+        Dit beroemde patroon heet het <em>mat van Philidor</em>.</p>
+      <p class="muted" id="stat"></p>
+      <p class="deur-link"><a class="btn primary" href="../kamer-2-vuurvlieg/">Ga door de deur →</a></p>
     </section>
   </main>
 
   <script>
-    ESCAPE.bereikt(1, 'Het raster');
-    var $ = function (id) { return document.getElementById(id); };
-    var eersteKeer = true;
-    NonogramSpel({
-      puzzel: window.PUZZEL,
-      kamer: 1,
-      bord: $('bord'),
-      papier: $('papier'),
-      status: $('status'),
-      knoppen: {
-        vullen: $('b-vullen'), kruis: $('b-kruis'), terug: $('b-terug'), controleer: $('b-controleer'),
-        hint: $('b-hint'), opnieuw: $('b-opnieuw'), plus: $('b-plus'), min: $('b-min')
-      },
-      opgelost: function (oplossing, hints) {
-        var alOpgelost = (ESCAPE.opslag.get('kamers') || {})[1];
-        alOpgelost = alOpgelost && alOpgelost.opgelost;
-        ESCAPE.opgelost(1);
-        tekenQR($('qr'), oplossing);
-        $('hintstat').textContent = hints ? ('Opgelost met ' + hints + ' hint' + (hints > 1 ? 's' : '') + '.') : 'Zonder één hint opgelost. Indrukwekkend.';
-        $('opgelost').classList.add('show');
-        $('status').textContent = 'Opgelost!';
-        if (!alOpgelost) {
-          confetti(3500);
-          setTimeout(function () { $('opgelost').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 600);
-        }
+  (function () {
+    'use strict';
+    ESCAPE.bereikt(1, 'Het schaakbord');
+    var S = window.Schaak, $ = function (id) { return document.getElementById(id); };
+
+    // De puzzel: wit speelt en zet mat in 3 (gecontroleerd met assets/schaak.js).
+    var START = '5rk1/pp1qpNpp/8/8/2Q5/8/PP3PPP/6K1 w';
+    var MAX = 3;
+    var HOOFDLIJN = ['g8h8', 'f8g8'];          // zwarte voorkeurszetten bij gelijke stand
+    var HINTS = [
+      ['Zoek een zet die schaak geeft. De zwarte koning heeft bijna geen ruimte.',
+       'Een paard kan schaak geven én tegelijk de dame een open lijn naar de koning bezorgen…',
+       'Speel het paard naar h6: dubbel schaak! Dan moet de koning wel bewegen.'],
+      ['Durf iets te offeren. Wat als je dame naast de koning gaat staan?',
+       'Dame naar g8, schaak! Zwart moet ze slaan met de toren.'],
+      ['De koning zit nu ingesloten door zijn eigen stukken. Wie kan er nog schaak geven?',
+       'Het paard terug naar f7: mat!']
+    ];
+    var GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+    var LIJN = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
+    var NL = { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'P', P: '' };
+
+    var pos, gezet, notatie, sel, laatst, bezig, klaar, hintNr, hintVeld;
+    var bewaard = ESCAPE.opslag.get('schaak') || { pogingen: 0, hints: 0, opgelost: false };
+
+    // ---------- bord opbouwen ----------
+    var bord = $('bord'), vakken = [];
+    for (var i = 0; i < 64; i++) {
+      var r = Math.floor(i / 8), c = i % 8, v = document.createElement('div');
+      v.className = 'vak ' + ((r + c) % 2 ? 'd' : 'l');
+      v.dataset.i = i;
+      bord.appendChild(v); vakken.push(v);
+    }
+
+    function stukHTML(p) {
+      var t = p.toLowerCase(), w = p !== t;
+      return '<div class="stuk ' + (w ? 'w' : 'b') + '"><span class="vul">' + GLYPH[t] + '︎</span>' +
+        (w ? '<span class="lijn">' + LIJN[t] + '︎</span>' : '') + '</div>';
+    }
+
+    function teken() {
+      var mogelijk = {};
+      if (sel !== null) S.zetten(pos).forEach(function (z) { if (z.van === sel) mogelijk[z.naar] = 1; });
+      var matVeld = S.mat(pos) ? pos.b.indexOf(pos.zet === 'w' ? 'K' : 'k') : -1;
+      for (var i = 0; i < 64; i++) {
+        var v = vakken[i], p = pos.b[i], r = Math.floor(i / 8), c = i % 8;
+        var cls = 'vak ' + ((r + c) % 2 ? 'd' : 'l');
+        if (laatst && (laatst.van === i || laatst.naar === i)) cls += ' laatst';
+        if (sel === i) cls += ' sel';
+        if (mogelijk[i]) cls += ' kan' + (p !== '.' ? ' slaan' : '');
+        if (hintVeld === i) cls += ' hint';
+        if (matVeld === i) cls += ' mat';
+        v.className = cls;
+        var html = p !== '.' ? stukHTML(p) : '';
+        if (c === 0) html += '<span class="coord rij">' + (8 - r) + '</span>';
+        if (r === 7) html += '<span class="coord lijn">' + 'abcdefgh'[c] + '</span>';
+        v.innerHTML = html;
       }
+      $('zetten').textContent = notatie.map(function (n, j) { return j % 2 ? n : (j / 2 + 1) + '. ' + n; }).join('  ');
+    }
+
+    function melding(tekst, soort) {
+      var m = $('melding');
+      m.className = 'melding' + (soort ? ' ' + soort : '');
+      m.innerHTML = tekst;
+    }
+
+    function naam(oud, z, nieuw) {
+      var p = oud.b[z.van], slag = oud.b[z.naar] !== '.';
+      var s = NL[p.toUpperCase()];
+      if (!s && slag) s = 'abcdefgh'[z.van % 8];
+      s += (slag ? 'x' : '') + S.veldNaam(z.naar);
+      if (S.mat(nieuw)) s += '#'; else if (S.schaak(nieuw)) s += '+';
+      return s;
+    }
+
+    function begin() {
+      pos = S.vanFEN(START); gezet = 0; notatie = []; sel = null; laatst = null;
+      bezig = false; klaar = false; hintNr = 0; hintVeld = null;
+      melding('Wit aan zet. Zet mat in <b>3</b>.');
+      teken();
+    }
+
+    function speelWit(z) {
+      var oud = pos;
+      pos = S.speel(pos, z); laatst = z; sel = null; hintVeld = null; hintNr = 0;
+      notatie.push(naam(oud, z, pos)); gezet++;
+      var over = MAX - gezet;
+      if (S.mat(pos)) { teken(); return gewonnen(); }
+      if (S.pat(pos)) { teken(); return fout('Pat! Zwart kan geen zet meer doen, maar staat niet schaak. Dat is remise.'); }
+      if (over > 0 && S.verliest(pos, over)) {
+        teken();
+        melding(gezet === 1 ? 'Sterke zet… zwart denkt na.' : 'Oei, dat ziet er slecht uit voor zwart…', 'goed');
+        bezig = true;
+        setTimeout(function () { speelZwart(over, false); }, 650);
+      } else {
+        teken();
+        bezig = true;
+        bewaard.pogingen++; ESCAPE.opslag.set('schaak', bewaard);
+        setTimeout(function () { speelZwart(over, true); }, 650);
+      }
+    }
+
+    function speelZwart(over, ontsnapt) {
+      var z = S.besteVerdediging(pos, Math.max(over, 1), HOOFDLIJN);
+      if (!z) { bezig = false; return; }
+      var oud = pos;
+      pos = S.speel(pos, z); laatst = z;
+      notatie.push(naam(oud, z, pos));
+      teken();
+      if (ontsnapt) {
+        fout(over === 0
+          ? 'Dat was je derde zet, maar zwart staat nog niet mat.'
+          : 'Zwart weet te ontsnappen: zo lukt het niet meer in ' + MAX + ' zetten.');
+      } else {
+        bezig = false;
+        melding('Zwart speelt <b>' + notatie[notatie.length - 1] + '</b>. Jouw zet. Nog ' + over + (over === 1 ? ' zet tot mat.' : ' zetten tot mat.'));
+      }
+    }
+
+    function fout(tekst) {
+      klaar = true; bezig = false;
+      melding('✕ ' + tekst + ' Tik op <b>Opnieuw</b>.', 'fout');
+    }
+
+    function gewonnen() {
+      klaar = true; bezig = false;
+      melding('♛ Schaakmat! De deur gaat open.', 'goed');
+      var eerste = !bewaard.opgelost;
+      bewaard.opgelost = true; ESCAPE.opslag.set('schaak', bewaard);
+      ESCAPE.opgelost(1);
+      $('stat').textContent = 'Opgelost na ' + (bewaard.pogingen + 1) + (bewaard.pogingen ? ' pogingen' : ' poging') +
+        (bewaard.hints ? ', met ' + bewaard.hints + ' hint' + (bewaard.hints > 1 ? 's' : '') + '.' : ', zonder hints. Knap!');
+      $('opgelost').classList.add('show');
+      if (eerste) {
+        confetti(3500);
+        if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+      }
+      setTimeout(function () { $('opgelost').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, eerste ? 900 : 200);
+    }
+
+    // ---------- invoer: tikken én slepen ----------
+    function vakOnder(x, y) {
+      var el = document.elementFromPoint(x, y);
+      while (el && el !== document.body) { if (el.dataset && el.dataset.i !== undefined) return +el.dataset.i; el = el.parentNode; }
+      return null;
+    }
+    function eigen(i) { return pos.b[i] !== '.' && S.kleur(pos.b[i]) === 'w'; }
+    function probeer(van, naar) {
+      var z = S.zetten(pos).filter(function (z) { return z.van === van && z.naar === naar; })[0];
+      if (z) { speelWit(z); return true; }
+      return false;
+    }
+
+    var sleep = null;
+    bord.addEventListener('pointerdown', function (e) {
+      if (bezig || klaar) return;
+      var i = vakOnder(e.clientX, e.clientY);
+      if (i === null) return;
+      if (sel !== null && sel !== i && !eigen(i)) {
+        if (!probeer(sel, i)) { sel = null; teken(); }
+        return;
+      }
+      if (!eigen(i)) { sel = null; teken(); return; }
+      var wasSel = sel === i;
+      sel = i; teken();
+      sleep = { van: i, x: e.clientX, y: e.clientY, el: null, wasSel: wasSel };
+      bord.setPointerCapture && bord.setPointerCapture(e.pointerId);
     });
+    bord.addEventListener('pointermove', function (e) {
+      if (!sleep) return;
+      if (!sleep.el && Math.hypot(e.clientX - sleep.x, e.clientY - sleep.y) > 6) {
+        var d = document.createElement('div');
+        d.innerHTML = stukHTML(pos.b[sleep.van]);
+        sleep.el = d.firstChild; sleep.el.classList.add('sleep');
+        bord.appendChild(sleep.el);
+        vakken[sleep.van].classList.add('weg');
+      }
+      if (sleep.el) { sleep.el.style.left = e.clientX + 'px'; sleep.el.style.top = e.clientY + 'px'; }
+    });
+    function loslaten(e) {
+      if (!sleep) return;
+      var s = sleep; sleep = null;
+      if (s.el) {
+        s.el.remove(); vakken[s.van].classList.remove('weg');
+        var i = vakOnder(e.clientX, e.clientY);
+        if (i !== null && i !== s.van && probeer(s.van, i)) return;
+        teken();
+      } else if (s.wasSel) { sel = null; teken(); }
+    }
+    bord.addEventListener('pointerup', loslaten);
+    bord.addEventListener('pointercancel', function () {
+      if (sleep && sleep.el) { sleep.el.remove(); vakken[sleep.van].classList.remove('weg'); }
+      sleep = null;
+    });
+
+    // ---------- knoppen ----------
+    $('b-opnieuw').onclick = function () { if (!bezig) begin(); };
+    $('b-hint').onclick = function () {
+      if (bezig) return;
+      if (klaar) { melding(S.mat(pos) ? 'Je bent er al! 🎉' : 'Tik eerst op <b>Opnieuw</b>.'); return; }
+      var lijst = HINTS[Math.min(gezet, HINTS.length - 1)];
+      var h = lijst[Math.min(hintNr, lijst.length - 1)];
+      if (hintNr < lijst.length) { bewaard.hints++; ESCAPE.opslag.set('schaak', bewaard); }
+      hintNr++;
+      if (hintNr >= 2 || hintNr === lijst.length) hintVeld = S.veldNr(['f7', 'c4', 'h6'][gezet]);
+      melding('💡 ' + h);
+      teken();
+    };
+
+    begin();
+    if (bewaard.opgelost) {
+      $('stat').textContent = 'Deze kamer heb je al opgelost.';
+      $('opgelost').classList.add('show');
+    }
+  })();
   </script>
 </body>
 </html>

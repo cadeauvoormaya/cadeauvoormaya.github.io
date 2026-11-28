@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kamer 3 · De bakkerij</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/config.js"></script>
+  <script src="../assets/confetti.js"></script>
+  <style>
+    .bakkerij { display: grid; gap: 16px; justify-items: center; text-align: center; }
+    .teller { font: 800 clamp(34px, 9vw, 52px)/1 var(--display); }
+    .teller small { display: block; font: 500 13px var(--mono); letter-spacing: .18em; color: var(--muted); text-transform: uppercase; margin-top: 6px; }
+    .sloten { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .slotje {
+      width: 40px; height: 48px; border-radius: 10px 10px 8px 8px; border: 1px solid var(--ink-3);
+      background: var(--ink-2); display: flex; align-items: center; justify-content: center; font-size: 20px;
+      position: relative;
+    }
+    .slotje.open { border-color: var(--green); background: rgba(95,143,90,.15); }
+    .slotje.nu { border-color: var(--brass); box-shadow: 0 0 18px rgba(209,171,98,.25); }
+    .slotje .d { position: absolute; bottom: -18px; font: 500 10px var(--mono); color: var(--muted); }
+    .balk { width: min(100%, 420px); height: 14px; border-radius: 99px; background: var(--ink-2); border: 1px solid var(--ink-3); overflow: hidden; margin-top: 10px; }
+    .balk div { height: 100%; width: 0; background: linear-gradient(90deg, var(--brass-dim), var(--brass)); transition: width .15s; }
+    .balktekst { font: 500 13px var(--mono); color: var(--muted); }
+
+    .koekzone { position: relative; width: min(72vw, 300px); aspect-ratio: 1; }
+    #koek {
+      width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+      transition: transform .08s, filter .3s;
+      filter: drop-shadow(0 18px 30px rgba(0,0,0,.5));
+    }
+    #koek svg { width: 100%; height: 100%; display: block; }
+    #koek.tik { transform: scale(.93); }
+    #koek:disabled { cursor: default; filter: grayscale(.7) brightness(.6) drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
+    .zweef {
+      position: absolute; pointer-events: none; font: 800 22px var(--display); color: var(--paper);
+      text-shadow: 0 2px 6px rgba(0,0,0,.6); animation: zweef .9s ease-out forwards; z-index: 5;
+    }
+    .zweef.krokant { color: var(--brass); font-size: 28px; }
+    @keyframes zweef { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -150%); } }
+    .goud {
+      position: absolute; width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; z-index: 6;
+      background: radial-gradient(circle at 35% 30%, #fff3c4, #e8b94a 45%, #9c6f1c 100%);
+      box-shadow: 0 0 30px rgba(232,185,74,.8); animation: dobber 1.2s ease-in-out infinite;
+      touch-action: manipulation;
+    }
+    @keyframes dobber { 50% { transform: translateY(-8px) rotate(12deg); } }
+    .status { min-height: 3em; max-width: 42ch; }
+
+    .upgrades { width: 100%; max-width: 560px; display: grid; gap: 10px; text-align: left; }
+    .upg {
+      display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+      padding: 12px 14px; border-radius: 12px; background: var(--ink-2); border: 1px solid var(--ink-3);
+    }
+    .upg .ic { font-size: 28px; text-align: center; }
+    .upg b { display: block; }
+    .upg span.k { font-size: 13px; color: var(--muted); }
+    .upg.dicht { opacity: .45; }
+    .upg.heb { border-color: var(--green); }
+    .upg .btn { min-height: 44px; }
+
+    .modal { position: fixed; inset: 0; z-index: 40; background: rgba(8,9,14,.78); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal.toon { display: flex; }
+    .modal .card { width: min(100%, 460px); text-align: left; }
+    .modal .vraag { font-size: 18px; margin: 8px 0 14px; }
+    .modal .code { font: 600 24px var(--mono); letter-spacing: .2em; color: var(--brass); }
+    .modal input {
+      width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--brass-dim);
+      background: var(--ink); color: var(--text); font: 18px var(--sans);
+    }
+    .modal .rij { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .modal .rij .btn { min-height: 44px; }
+    .modal .msg { min-height: 1.5em; margin-top: 10px; color: var(--muted); }
+
+    .cadeau { display: none; text-align: center; animation: rise .9s ease-out; }
+    .cadeau.toon { display: block; }
+    .cadeau img { width: min(100%, 520px); border-radius: 14px; box-shadow: 0 0 0 1px var(--brass-dim), 0 0 80px rgba(209,171,98,.35); margin: 14px 0; }
+    .testpaneel { margin-top: 30px; border: 1px dashed var(--red); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topbar">
+      <a href="../">← Alle kamers</a>
+      <span class="kicker">Kamer 3</span>
+    </div>
+
+    <h1>De bakkerij</h1>
+    <p class="lead">Achter de laatste deur ruikt het naar kaneel. Je cadeau zit in een kluis met <b>zeven sloten</b>.
+      Elk slot gaat open als je genoeg koekjes hebt gebakken, maar de oven kan maar één slot per dag aan.
+      Kom dus elke dag even terug.</p>
+
+    <div class="bakkerij" id="spel">
+      <div class="teller"><span id="totaal">0</span><small>koekjes gebakken</small></div>
+      <div class="sloten" id="sloten"></div>
+      <div style="width:100%;display:grid;justify-items:center;gap:6px;margin-top:8px">
+        <div class="balk"><div id="balk"></div></div>
+        <div class="balktekst" id="balktekst"></div>
+      </div>
+      <div class="koekzone" id="zone">
+        <button id="koek" aria-label="Bak een koekje">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <radialGradient id="deeg" cx="40%" cy="35%" r="70%">
+                <stop offset="0" stop-color="#f1c27d"/><stop offset=".7" stop-color="#d79a4e"/><stop offset="1" stop-color="#a86a2c"/>
+              </radialGradient>
+            </defs>
+            <path d="M100 8c22 0 30 10 46 16s30 18 36 36-2 30 2 48-6 36-22 50-34 16-52 22-30-4-48-8-32-16-42-34-6-34-10-52 6-32 20-46S78 8 100 8z" fill="url(#deeg)"/>
+            <g fill="#5a3418">
+              <ellipse cx="64" cy="62" rx="11" ry="9" transform="rotate(-20 64 62)"/>
+              <ellipse cx="118" cy="48" rx="9" ry="7" transform="rotate(15 118 48)"/>
+              <ellipse cx="150" cy="96" rx="11" ry="8" transform="rotate(40 150 96)"/>
+              <ellipse cx="92" cy="104" rx="12" ry="9" transform="rotate(-5 92 104)"/>
+              <ellipse cx="52" cy="130" rx="9" ry="7" transform="rotate(30 52 130)"/>
+              <ellipse cx="112" cy="150" rx="11" ry="8" transform="rotate(-30 112 150)"/>
+              <ellipse cx="150" cy="145" rx="7" ry="6"/>
+              <ellipse cx="38" cy="90" rx="6" ry="5"/>
+            </g>
+            <g fill="#fff" opacity=".18">
+              <ellipse cx="70" cy="40" rx="26" ry="10" transform="rotate(-25 70 40)"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+      <p class="status" id="status"></p>
+
+      <h2 style="margin-top:14px">Bakkersgerei</h2>
+      <p class="muted" style="margin-top:-6px;max-width:46ch">Elke dag kun je één nieuw stuk gerei verdienen met een raadseltje.
+        Elk stuk laat je twee keer zoveel koekjes per tik bakken.</p>
+      <div class="upgrades" id="upgrades"></div>
+    </div>
+
+    <section class="cadeau" id="cadeau">
+      <div class="kicker">De kluis gaat open</div>
+      <h2 style="font-size:34px">Gefeliciteerd!</h2>
+      <p class="lead" style="margin:0 auto">Zeven sloten, zeven dagen. Dit heb je verdiend:</p>
+      <img id="cadeau-img" alt="Je cadeau">
+      <p class="muted" id="cadeau-tekst"></p>
+    </section>
+
+    <div class="card testpaneel" id="test" style="display:none">
+      <b>Testmodus</b> <span class="muted">(alleen zichtbaar met <code>?test</code> in het adres)</span>
+      <p class="muted" id="testinfo"></p>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small" id="t-dag">+1 dag</button>
+        <button class="btn small" id="t-vul">Vul de balk</button>
+        <button class="btn small" id="t-reset">Alles wissen</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="card">
+      <div class="kicker" id="m-kop"></div>
+      <div class="vraag" id="m-vraag"></div>
+      <input id="m-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Jouw antwoord">
+      <div class="rij">
+        <button class="btn primary" id="m-ok">Controleer</button>
+        <button class="btn small" id="m-hint">💡 Hint</button>
+        <button class="btn small" id="m-geef" style="display:none">Toon antwoord</button>
+        <button class="btn small" id="m-sluit">Sluiten</button>
+      </div>
+      <div class="msg" id="m-msg"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    // ================= Pas hier aan =================
+    var CADEAU = {
+      afbeelding: 'cadeau.jpg',   // zet je cadeaubon als 'cadeau.jpg' in deze map
+      tekst: 'Een dikke knuffel erbij. Gelukkige verjaardag!'
+    };
+    var AANTAL_SLOTEN = 7;
+    var BASIS = 80;               // doel voor slot n = BASIS × 2^n koekjes (≈ 70–80 tikken per dag)
+    var GEREI = [
+      { ic: '🥄', naam: 'Houten lepel',
+        vraag: 'Welk getal komt hierna?<br><span class="code">1, 1, 2, 3, 5, 8, …</span>',
+        hint: 'Tel telkens de twee vorige getallen op.', ok: ['13', 'dertien'] },
+      { ic: '🍫', naam: 'Chocoladestukjes',
+        vraag: 'Zet de letters in de juiste volgorde:<br><span class="code">LACHOCODE</span>',
+        hint: 'Het is iets lekkers dat je in koekjes doet.', ok: ['chocolade'] },
+      { ic: '🔥', naam: 'Tweede oven',
+        vraag: '3 koekjes en 2 taartjes kosten samen 19 munten.<br>1 koekje en 2 taartjes kosten samen 13 munten.<br>Hoeveel kost één taartje?',
+        hint: 'Het verschil tussen beide bestellingen is precies 2 koekjes.', ok: ['5', 'vijf'] },
+      { ic: '👩‍🍳', naam: 'Bakkersmuts',
+        vraag: 'Wat wordt natter, hoe meer het droogt?',
+        hint: 'Je vindt het in de badkamer.', ok: ['handdoek', 'theedoek', 'droogdoek', 'keukenhanddoek'] },
+      { ic: '🥣', naam: 'Gouden garde',
+        vraag: 'Als eergisteren donderdag was, welke dag is het dan overmorgen?',
+        hint: 'Zoek eerst uit welke dag het vandaag is.', ok: ['maandag'] },
+      { ic: '🍬', naam: 'Suikerbakkerij',
+        vraag: 'In dit geheimschrift is elke letter één plaats opgeschoven in het alfabet (A werd B, B werd C…):<br><span class="code">TMFVUFM</span>',
+        hint: 'Schuif elke letter één plaats terug: T wordt S.', ok: ['sleutel'] },
+      { ic: '🪄', naam: 'Magische deegroller',
+        vraag: 'Ik heb steden, maar geen huizen.<br>Ik heb bossen, maar geen bomen.<br>Ik heb water, maar geen vissen.<br>Wat ben ik?',
+        hint: 'Je vouwt me open als je de weg kwijt bent.', ok: ['kaart', 'landkaart', 'wegenkaart', 'plattegrond', 'atlas'] }
+    ];
+    // ================================================
+
+    ESCAPE.bereikt(3, 'De bakkerij');
+    var $ = function (id) { return document.getElementById(id); };
+    var TEST = /[?&]test\b/.test(location.search);
+    var leeg = { totaal: 0, voortgang: 0, sloten: 0, slotDatum: null, gerei: {}, pogingen: {}, goudDatum: null };
+    var st = Object.assign({}, leeg, ESCAPE.opslag.get('bakkerij') || {});
+    function bewaar() { ESCAPE.opslag.set('bakkerij', st); }
+
+    function vandaag() {
+      var d = new Date();
+      d.setDate(d.getDate() + (ESCAPE.opslag.get('bakkerij-test-dagen') || 0));
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+    function aantalGerei() { return Object.keys(st.gerei).length; }
+    function perTik() { return Math.pow(2, aantalGerei()); }
+    function doel() { return BASIS * Math.pow(2, st.sloten + 1); }
+    function klaar() { return st.sloten >= AANTAL_SLOTEN; }
+    function ovenDicht() { return !klaar() && st.slotDatum === vandaag(); }
+    function fmt(n) { return Math.floor(n).toLocaleString('nl-BE'); }
+
+    // ---------- tekenen ----------
+    function teken() {
+      $('totaal').textContent = fmt(st.totaal);
+      var s = '';
+      for (var i = 0; i < AANTAL_SLOTEN; i++) {
+        var open = i < st.sloten, nu = i === st.sloten && !klaar();
+        s += '<div class="slotje' + (open ? ' open' : '') + (nu ? ' nu' : '') + '">' + (open ? '🔓' : '🔒') +
+          '<span class="d">dag ' + (i + 1) + '</span></div>';
+      }
+      $('sloten').innerHTML = s;
+
+      var pct = klaar() ? 100 : ovenDicht() ? 100 : Math.min(100, st.voortgang / doel() * 100);
+      $('balk').style.width = pct + '%';
+      $('koek').disabled = klaar() || ovenDicht();
+      if (klaar()) {
+        $('balktekst').textContent = 'Alle sloten zijn open';
+        $('status').innerHTML = 'De kluis is open! Scroll naar beneden. 🎁';
+      } else if (ovenDicht()) {
+        $('balktekst').textContent = 'Slot ' + st.sloten + ' van ' + AANTAL_SLOTEN + ' is open';
+        $('status').innerHTML = 'De oven koelt af. 🌙 Morgen kun je slot ' + (st.sloten + 1) + ' openen.<br><span class="muted" id="aftellen"></span>';
+        aftellen();
+      } else {
+        $('balktekst').textContent = fmt(st.voortgang) + ' / ' + fmt(doel()) + ' voor slot ' + (st.sloten + 1);
+        if (!$('status').dataset.vast) $('status').innerHTML = 'Tik op het koekje om te bakken. <span class="muted">(' + fmt(perTik()) + ' per tik)</span>';
+      }
+
+      var u = '';
+      GEREI.forEach(function (g, i) {
+        var heb = !!st.gerei[i];
+        var beschikbaar = !heb && i < st.sloten + (ovenDicht() || klaar() ? 0 : 1);
+        if (klaar() && !heb) beschikbaar = true;
+        var cls = 'upg' + (heb ? ' heb' : beschikbaar ? '' : ' dicht');
+        var rechts = heb ? '<span style="font-size:22px">✓</span>'
+          : beschikbaar ? '<button class="btn small primary" data-g="' + i + '">Raadsel</button>'
+          : '<span class="k">dag ' + (i + 1) + '</span>';
+        u += '<div class="' + cls + '"><div class="ic">' + (heb || beschikbaar ? g.ic : '❔') + '</div><div><b>' +
+          (heb || beschikbaar ? g.naam : '???') + '</b><span class="k">' +
+          (heb ? 'In je bezit · ×2 per tik' : beschikbaar ? 'Los het raadsel op om dit te verdienen' : 'Nog niet beschikbaar') +
+          '</span></div>' + rechts + '</div>';
+      });
+      $('upgrades').innerHTML = u;
+
+      if (klaar()) toonCadeau();
+      if (TEST) $('testinfo').textContent = 'Testdatum: ' + vandaag() + ' · sloten: ' + st.sloten + ' · gerei: ' + aantalGerei() + ' · per tik: ' + perTik();
+    }
+
+    var afTimer;
+    function aftellen() {
+      clearTimeout(afTimer);
+      var el = $('aftellen'); if (!el || !ovenDicht()) return;
+      var nu = new Date(), m = new Date(nu); m.setHours(24, 0, 0, 0);
+      var min = Math.ceil((m - nu) / 60000), u = Math.floor(min / 60);
+      el.textContent = 'Nog ' + (u ? u + ' u ' : '') + (min % 60) + ' min';
+      afTimer = setTimeout(function () { if (!ovenDicht()) teken(); else aftellen(); }, 30000);
+    }
+
+    // ---------- bakken ----------
+    var zone = $('zone'), koek = $('koek');
+    koek.addEventListener('pointerdown', function (e) {
+      if (koek.disabled) return;
+      e.preventDefault();
+      var krokant = Math.random() < 0.05;
+      var w = perTik() * (krokant ? 5 : 1);
+      bak(w, e, krokant ? 'Krokant! +' + fmt(w) : '+' + fmt(w), krokant);
+      koek.classList.add('tik');
+      setTimeout(function () { koek.classList.remove('tik'); }, 80);
+      if (krokant && navigator.vibrate) navigator.vibrate(25);
+      misschienGoud();
+    });
+
+    function bak(w, e, label, groot) {
+      st.totaal += w; st.voortgang += w;
+      var r = zone.getBoundingClientRect();
+      var x = e && e.clientX ? e.clientX - r.left : r.width / 2, y = e && e.clientY ? e.clientY - r.top : r.height / 2;
+      var z = document.createElement('div');
+      z.className = 'zweef' + (groot ? ' krokant' : '');
+      z.textContent = label; z.style.left = x + 'px'; z.style.top = y + 'px';
+      zone.appendChild(z); setTimeout(function () { z.remove(); }, 900);
+      if (st.voortgang >= doel()) openSlot();
+      bewaar(); teken();
+    }
+
+    function openSlot() {
+      st.sloten++; st.slotDatum = vandaag(); st.voortgang = 0;
+      delete $('status').dataset.vast;
+      if (navigator.vibrate) navigator.vibrate([50, 40, 50, 40, 140]);
+      confetti(klaar() ? 5000 : 1800);
+      if (klaar()) setTimeout(function () { $('cadeau').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900);
+    }
+
+    // Eén keer per dag verschijnt er een gouden koekje.
+    var goudEl = null;
+    function misschienGoud() {
+      if (goudEl || st.goudDatum === vandaag() || ovenDicht() || klaar()) return;
+      if (st.voortgang < doel() * 0.3 || Math.random() > 0.08) return;
+      st.goudDatum = vandaag(); bewaar();
+      goudEl = document.createElement('button');
+      goudEl.className = 'goud'; goudEl.setAttribute('aria-label', 'Gouden koekje');
+      goudEl.style.left = (5 + Math.random() * 70) + '%'; goudEl.style.top = (5 + Math.random() * 70) + '%';
+      zone.appendChild(goudEl);
+      var weg = setTimeout(function () { if (goudEl) { goudEl.remove(); goudEl = null; } }, 5000);
+      goudEl.addEventListener('pointerdown', function (e) {
+        e.stopPropagation(); clearTimeout(weg);
+        var w = Math.ceil(doel() * 0.25);
+        goudEl.remove(); goudEl = null;
+        bak(w, e, 'Gouden koekje! +' + fmt(w), true);
+      });
+    }
+
+    // ---------- raadsels ----------
+    var huidig = null;
+    function norm(s) {
+      return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9 ]/g, '').replace(/^(een|de|het)\s+/, '').replace(/\s+/g, '');
+    }
+    $('upgrades').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-g]'); if (!b) return;
+      openRaadsel(+b.dataset.g);
+    });
+    function openRaadsel(i) {
+      huidig = i; var g = GEREI[i];
+      $('m-kop').textContent = g.ic + '  ' + g.naam;
+      $('m-vraag').innerHTML = g.vraag;
+      $('m-in').value = ''; $('m-msg').textContent = '';
+      $('m-geef').style.display = (st.pogingen[i] || 0) >= 3 ? '' : 'none';
+      $('modal').classList.add('toon');
+      setTimeout(function () { $('m-in').focus(); }, 50);
+    }
+    function sluit() { $('modal').classList.remove('toon'); huidig = null; }
+    function verdien(i, tekst) {
+      st.gerei[i] = true; bewaar(); sluit();
+      $('status').dataset.vast = 1;
+      $('status').innerHTML = tekst + ' Je bakt nu <b>' + fmt(perTik()) + '</b> koekjes per tik.';
+      confetti(1200); teken();
+    }
+    function controleer() {
+      if (huidig === null) return;
+      var g = GEREI[huidig], a = norm($('m-in').value);
+      if (!a) return;
+      if (g.ok.some(function (o) { return norm(o) === a; })) {
+        verdien(huidig, g.ic + ' Juist! Je hebt de <b>' + g.naam + '</b>.');
+      } else {
+        st.pogingen[huidig] = (st.pogingen[huidig] || 0) + 1; bewaar();
+        $('m-msg').textContent = 'Nog niet juist. Probeer nog eens.';
+        if (st.pogingen[huidig] >= 3) $('m-geef').style.display = '';
+      }
+    }
+    $('m-ok').onclick = controleer;
+    $('m-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') controleer(); });
+    $('m-hint').onclick = function () { if (huidig !== null) $('m-msg').textContent = '💡 ' + GEREI[huidig].hint; };
+    $('m-geef').onclick = function () {
+      if (huidig === null) return;
+      var g = GEREI[huidig];
+      verdien(huidig, 'Het antwoord was <b>' + g.ok[0] + '</b>. De bakker is mild en geeft je toch de ' + g.naam + '.');
+    };
+    $('m-sluit').onclick = sluit;
+    $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) sluit(); });
+
+    // ---------- cadeau ----------
+    var cadeauGetoond = false;
+    function toonCadeau() {
+      if (cadeauGetoond) return; cadeauGetoond = true;
+      ESCAPE.opgelost(3);
+      var img = $('cadeau-img');
+      img.onerror = function () { img.style.display = 'none'; $('cadeau-tekst').textContent = '(Hier komt je cadeau. Vraag er gerust naar!)'; };
+      img.src = CADEAU.afbeelding;
+      if (!$('cadeau-tekst').textContent) $('cadeau-tekst').textContent = CADEAU.tekst;
+      $('cadeau').classList.add('toon');
+    }
+
+    // ---------- testmodus ----------
+    if (TEST) {
+      $('test').style.display = '';
+      $('t-dag').onclick = function () {
+        ESCAPE.opslag.set('bakkerij-test-dagen', (ESCAPE.opslag.get('bakkerij-test-dagen') || 0) + 1); teken();
+      };
+      $('t-vul').onclick = function () { if (!ovenDicht() && !klaar()) bak(doel() - st.voortgang, null, 'test', true); };
+      $('t-reset').onclick = function () {
+        if (!confirm('Alle voortgang van de bakkerij wissen?')) return;
+        st = Object.assign({}, leeg, { gerei: {}, pogingen: {} }); bewaar();
+        ESCAPE.opslag.set('bakkerij-test-dagen', 0); location.reload();
+      };
+    }
+
+    teken();
+  })();
+  </script>
+</body>
+</html>
