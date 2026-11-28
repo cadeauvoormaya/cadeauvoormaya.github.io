@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verjaardagsescape</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/config.js"></script>
+</head>
+<body>
+  <main class="wrap hero">
+    <div class="kicker">Een verjaardagsescape</div>
+    <h1 id="titel">Gelukkige verjaardag!</h1>
+    <p class="lead">Je cadeau zit achter slot en grendel. Elke kamer verbergt een puzzel,
+      en elke opgeloste puzzel wijst je de weg naar de volgende deur.
+      Neem je tijd, zet iets lekkers klaar, en kijk goed rond.</p>
+
+    <div class="doors" id="deuren"></div>
+
+    <p><a class="btn primary" href="kamer-1/">Betreed kamer 1 →</a></p>
+    <p class="muted" id="afzender"></p>
+  </main>
+
+  <script>
+    var E = window.ESCAPE;
+    if (E.naam) {
+      document.getElementById('titel').textContent = 'Gelukkige verjaardag, ' + E.naam + '!';
+      document.title = 'Verjaardagsescape voor ' + E.naam;
+    }
+    if (E.afzender) document.getElementById('afzender').textContent = 'Met veel liefs, ' + E.afzender;
+
+    var lijst = E.opslag.get('kamers') || {};
+    var box = document.getElementById('deuren');
+    for (var i = 1; i <= E.aantalKamers; i++) {
+      var k = lijst[i];
+      var open = i === 1 || !!k;
+      var el = document.createElement(open ? 'a' : 'div');
+      el.className = 'door' + (open ? ' open' : '') + (k && k.opgelost ? ' done' : '');
+      if (open) el.href = i === 1 ? 'kamer-1/' : k.url;
+      var lock = k && k.opgelost ? '✓' : (open ? '◌' : '🔒');
+      el.innerHTML = '<span class="num">KAMER ' + i + '</span><span class="lock">' + lock + '</span>' +
+        '<span>' + (open ? (k && k.titel ? k.titel : (i === 1 ? 'Het raster' : '')) : '???') + '</span>';
+      box.appendChild(el);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puzzelmaker (voor jou, niet voor de jarige)</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/qrcode.js"></script>
+  <script src="../assets/nonogram-core.js"></script>
+  <script src="../assets/nonogram-ui.js"></script>
+</head>
+<body>
+  <main class="wrap maker">
+    <div class="kicker">Gereedschap</div>
+    <h1>QR-nonogram maken</h1>
+    <p class="lead">Typ het adres waar de QR-code naartoe moet. Deze pagina maakt er een nonogram van met precies
+      één oplossing die je zonder gokken kunt vinden, en geeft je het bestand <code>kamer-1/puzzel.js</code>.</p>
+
+    <div class="card">
+      <input type="text" id="url" value="https://GEBRUIKERSNAAM.github.io/REPONAAM/kamer-2-vuurvlieg/" spellcheck="false">
+      <label><input type="checkbox" id="hoeken"> Geef de drie grote hoekvierkanten cadeau (makkelijker, maar verraadt dat het een QR-code is)</label>
+      <div class="row">
+        <button class="btn primary" id="maak">Maak puzzel</button>
+      </div>
+      <p class="stats" id="stats">Tip: hoe korter het adres, hoe kleiner het raster. Tot ±53 tekens krijg je 29×29, daarboven 33×33.</p>
+    </div>
+
+    <div id="resultaat" style="display:none;margin-top:20px">
+      <div class="card">
+        <h2>Test de oplossing</h2>
+        <p class="muted">Scan deze code met je gsm om te controleren dat ze naar het juiste adres gaat.</p>
+        <div class="qrframe"><canvas id="qr"></canvas></div>
+        <h2 style="margin-top:18px">puzzel.js</h2>
+        <p class="muted">Vervang <code>kamer-1/puzzel.js</code> in je repository door dit bestand.
+          Het adres zelf staat er niet in, alleen de getallen.</p>
+        <div class="row">
+          <button class="btn primary" id="download">Download puzzel.js</button>
+          <button class="btn" id="kopieer">Kopieer</button>
+        </div>
+        <textarea id="code" readonly></textarea>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    var inhoud = '';
+    $('maak').onclick = function () {
+      var url = $('url').value.trim();
+      if (!url) return;
+      $('stats').textContent = 'Bezig met rekenen…';
+      $('maak').disabled = true;
+      setTimeout(function () {
+        var t = performance.now();
+        var best = Nonogram.puzzleFromUrl(qrcode, url, { finderHint: $('hoeken').checked, levels: ['L', 'M'] });
+        var p = best.puzzle;
+        // dubbelcheck: oplossen uit enkel de getallen + cadeauvakjes
+        var check = Nonogram.solve(p.rows, p.cols, Nonogram.applyGivens(Nonogram.emptyState(p.size, p.size), p.givens));
+        var ok = check.unknown === 0 && !check.contradiction;
+        $('maak').disabled = false;
+        $('stats').textContent = 'Raster ' + p.size + '×' + p.size + ' · foutcorrectie ' + best.ecc + ' · masker ' + best.mask +
+          ' · ' + best.extraGivens + ' extra cadeauvakje(s)' + ($('hoeken').checked ? ' + hoeken' : '') +
+          ' · uniek oplosbaar: ' + (ok ? 'ja' : 'NEE') + ' · ' + Math.round(performance.now() - t) + ' ms';
+        tekenQR($('qr'), check.grid);
+        inhoud = '// Gemaakt met gereedschap/puzzelmaker.html. Niet met de hand aanpassen.\n' +
+          'window.PUZZEL = ' + JSON.stringify({ size: p.size, rows: p.rows, cols: p.cols, givens: p.givens }) + ';\n';
+        $('code').value = inhoud;
+        $('resultaat').style.display = 'block';
+      }, 30);
+    };
+    $('download').onclick = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([inhoud], { type: 'text/javascript' }));
+      a.download = 'puzzel.js'; a.click();
+    };
+    $('kopieer').onclick = function () {
+      $('code').select();
+      try { navigator.clipboard.writeText(inhoud); } catch (e) { document.execCommand('copy'); }
+      $('kopieer').textContent = 'Gekopieerd ✓';
+    };
+  </script>
+</body>
+</html>
