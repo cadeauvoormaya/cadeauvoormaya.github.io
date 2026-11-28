@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../assets/style.css">
   <script src="../assets/config.js"></script>
   <script src="../assets/confetti.js"></script>
+  <script src="../assets/codeslot.js"></script>
   <style>
     .slot { display: grid; gap: 14px; justify-items: center; text-align: center; }
     .slot input {
@@ -15,6 +16,7 @@
     }
     .slot input:focus { outline: none; border-color: var(--brass); }
     .slot .btn { min-height: 48px; }
+    .slot input:disabled { opacity: .45; }
     .schud { animation: schud .4s; }
     @keyframes schud { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
   </style>
@@ -39,26 +41,68 @@
     </div>
   </main>
   <script>
-    // ==== Pas hier de code aan (hoofdletters/spaties maken niet uit) ====
-    var CODE = '3474';
-    var VOLGENDE = '../kamer-3-kaneelster/';
-    // ====================================================================
+    // ==== Code wijzigen? Maak een nieuw SLOT met gereedschap/codeslot.html ====
+    // Hierin zit het adres van kamer 3, versleuteld met de code. De code zelf staat nergens.
+    var SLOT = '600000.yeSqdSAcmpxLJZOQwWvhXQ==.rgffM+4W3+ApkhMs.JFaIg3Nx0Sxd5lcWQ/3DMMyna37jdXxkH7SN5KpC/NFENhInAFc=';
+    var GRATIS = 3;               // aantal pogingen voor het slot blokkeert
+    var WACHT = 60 * 60 * 1000;   // wachttijd na elke foute poging daarna (1 uur)
+    // ===========================================================================
     ESCAPE.bereikt(2, 'Het cijferslot');
     var $ = function (id) { return document.getElementById(id); };
-    function norm(s) { return String(s).toLowerCase().replace(/\s+/g, ''); }
-    function probeer() {
-      if (norm($('code').value) === norm(CODE)) {
-        ESCAPE.opgelost(2);
-        $('msg').textContent = 'Klik. De deur zwaait open…';
-        confetti(2000);
-        setTimeout(function () { location.href = VOLGENDE; }, 1400);
-      } else {
-        $('msg').textContent = 'Het slot geeft niet mee.';
-        var i = $('code'); i.classList.remove('schud'); void i.offsetWidth; i.classList.add('schud');
+    var st = ESCAPE.opslag.get('slot2') || { fouten: 0, tot: 0 };
+    var bezig = false, timer = null;
+
+    function bewaar() { ESCAPE.opslag.set('slot2', st); }
+    function geblokkeerd() { return st.tot > Date.now(); }
+
+    function toonStatus() {
+      clearTimeout(timer);
+      var dicht = geblokkeerd();
+      $('code').disabled = dicht || bezig;
+      $('open').disabled = dicht || bezig;
+      if (dicht) {
+        var min = Math.ceil((st.tot - Date.now()) / 60000);
+        $('msg').innerHTML = '🔒 Het slot is geblokkeerd. Je kunt het opnieuw proberen over <b>' +
+          (min >= 60 ? '1 uur' : min + ' min') + '</b>.<br>Gebruik de tijd om de puzzel nog eens goed te bekijken.';
+        timer = setTimeout(toonStatus, 15000);
+      } else if (st.fouten >= GRATIS) {
+        $('msg').textContent = 'Let op: bij een foute code blokkeert het slot opnieuw voor een uur.';
+      } else if (st.fouten > 0) {
+        var over = GRATIS - st.fouten;
+        $('msg').textContent = 'Het slot geeft niet mee. Nog ' + over + (over === 1 ? ' poging' : ' pogingen') + ' voor het slot een uur blokkeert.';
       }
     }
+
+    function schud() { var i = $('code'); i.classList.remove('schud'); void i.offsetWidth; i.classList.add('schud'); }
+
+    function probeer() {
+      var code = $('code').value.trim();
+      if (!code || bezig || geblokkeerd()) return;
+      if (!Codeslot.beschikbaar) { $('msg').textContent = 'Deze browser kan het slot niet openen. Probeer een andere browser.'; return; }
+      bezig = true; toonStatus();
+      $('msg').textContent = 'Het slot klikt en ratelt…';
+      Codeslot.open(code, SLOT).then(function (volgende) {
+        bezig = false;
+        if (volgende) {
+          st = { fouten: 0, tot: 0 }; bewaar();
+          ESCAPE.opgelost(2);
+          $('code').disabled = $('open').disabled = true;
+          $('msg').textContent = 'Klik. De deur zwaait open…';
+          confetti(2000);
+          setTimeout(function () { location.href = volgende; }, 1400);
+        } else {
+          st.fouten++;
+          if (st.fouten >= GRATIS) st.tot = Date.now() + WACHT;
+          bewaar(); schud();
+          $('code').value = '';
+          toonStatus();
+        }
+      });
+    }
+
     $('open').onclick = probeer;
     $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') probeer(); });
+    toonStatus();
   </script>
 </body>
 </html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codeslot maken (voor jou, niet voor de jarige)</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/codeslot.js"></script>
+</head>
+<body>
+  <main class="wrap maker">
+    <div class="kicker">Gereedschap</div>
+    <h1>Codeslot maken</h1>
+    <p class="lead">Kies een code en het adres waar die naartoe moet. Je krijgt een <code>SLOT</code>-tekst terug
+      die je bovenaan het script in <code>kamer-2-vuurvlieg/index.html</code> plakt. De code zelf komt nergens in de site te staan.</p>
+
+    <div class="card">
+      <label style="display:block">Code<br><input type="text" id="code" value="" spellcheck="false" autocomplete="off"></label>
+      <label style="display:block">Adres na het openen<br><input type="text" id="url" value="../kamer-3-kaneelster/" spellcheck="false"></label>
+      <div class="row"><button class="btn primary" id="maak">Maak slot</button></div>
+      <textarea id="uit" readonly></textarea>
+      <p class="stats" id="info"></p>
+    </div>
+  </main>
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    $('maak').onclick = function () {
+      var code = $('code').value.trim(), url = $('url').value.trim();
+      if (!code || !url) return;
+      if (!Codeslot.beschikbaar) { $('info').textContent = 'Open deze pagina via https (GitHub Pages) of in Chrome/Edge.'; return; }
+      $('info').textContent = 'Bezig…';
+      Codeslot.maak(code, url).then(function (slot) {
+        return Codeslot.open(code, slot).then(function (terug) {
+          $('uit').value = "var SLOT = '" + slot + "';";
+          $('info').textContent = terug === url ? 'Gecontroleerd: de code opent het slot. Kopieer de regel hierboven.' : 'Er ging iets mis, probeer opnieuw.';
+        });
+      });
+    };
+  </script>
+</body>
+</html>

@@ -15,7 +15,8 @@ Een kleine online escape room, klaar voor GitHub Pages.
 | `index.html` | Startpagina met de deuren (kamers ontgrendelen zodra ze bereikt zijn) |
 | `assets/config.js` | **Hier pas je de naam van je zus en jouw naam aan** |
 | `kamer-1/` | De schaakpuzzel (`assets/schaak.js` is de kleine schaakmotor die zwart laat verdedigen) |
-| `kamer-2-vuurvlieg/` | Cijferslot. **Pas `CODE` aan** bovenaan het script in `index.html` |
+| `kamer-2-vuurvlieg/` | Cijferslot. De code staat er niet in, alleen een versleuteld `SLOT`. Na 3 foute pogingen: 1 uur wachten per poging |
+| `gereedschap/codeslot.html` | Maakt een nieuw `SLOT` als je de code van kamer 2 wilt veranderen |
 | `kamer-3-kaneelster/` | De bakkerij. **Zet de cadeaubon erin als `cadeau.jpg`** |
 | `gereedschap/puzzelmaker.html` | Maakt een QR-nonogram voor een adres (voor de kaart) |
 | `gereedschap/nonogram/` | Speelbare testversie van het nonogram (telt niet mee als kamer) |
